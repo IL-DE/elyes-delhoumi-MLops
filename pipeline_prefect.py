@@ -1,5 +1,6 @@
 """Pipeline Prefect : automatisation des étapes du projet ML."""
 
+import os
 import argparse
 import subprocess  # nosec B404
 import sys
@@ -17,6 +18,8 @@ from model_pipeline import (
 # Seuls les fichiers du projet sont analysés (on évite venv/)
 FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py"]
 
+REPO_URL = "https://github.com/IL-DE/elyes-delhoumi-MLops.git"
+
 
 def run(cmd):
     """Exécute une commande shell et affiche sa sortie."""
@@ -31,6 +34,14 @@ def run(cmd):
 
 
 # ---------- Tasks : dépendances et suivi du code ----------
+@task(name="Récupérer le projet (git)")
+def fetch_project():
+    if os.path.isdir(".git"):
+        run(["git", "pull", "--ff-only"])
+    else:
+        run(["git", "clone", REPO_URL, "project_repo"])
+
+
 @task(name="Installer les dépendances")
 def install_dependencies():
     run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"])
@@ -38,7 +49,7 @@ def install_dependencies():
 
 @task(name="Formatage du code (black)")
 def format_code():
-    run([sys.executable, "-m", "black", *FILES])
+    run([sys.executable, "-m", "black", "-q", *FILES])
 
 
 @task(name="Qualité du code (flake8)")
@@ -117,6 +128,7 @@ def evaluate_flow():
 @flow(name="all")
 def all_flow():
     """Pipeline complet : dépendances, code, données, entraînement, évaluation."""
+    fetch_project()
     install_dependencies()
     code_flow()
     x_train, x_test, y_train, y_test = prepare_task()
