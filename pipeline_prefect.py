@@ -1,7 +1,8 @@
 """Pipeline Prefect : automatisation des étapes du projet ML."""
 
-import os
 import argparse
+import os
+import shutil
 import subprocess  # nosec B404
 import sys
 
@@ -21,6 +22,9 @@ FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py"]
 
 REPO_URL = "https://github.com/IL-DE/elyes-delhoumi-MLops.git"
 
+# Fichiers produits par le pipeline, supprimés par le flow clean
+GENERATED_FILES = ["model.joblib", "scaler.joblib"]
+
 
 def run(cmd):
     """Exécute une commande shell et affiche sa sortie."""
@@ -34,7 +38,7 @@ def run(cmd):
     return result
 
 
-# ---------- Tasks : dépendances et suivi du code ----------
+# ---------- Tasks : récupération, dépendances et suivi du code ----------
 @task(name="Récupérer le projet (git)")
 def fetch_project():
     if os.path.isdir(".git"):
@@ -102,6 +106,16 @@ def predict_task():
     return prediction
 
 
+@task(name="Nettoyage des fichiers générés")
+def clean_task():
+    for path in GENERATED_FILES:
+        if os.path.exists(path):
+            os.remove(path)
+            print(f"Supprimé : {path}")
+    for folder in ["__pycache__", ".pytest_cache"]:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 # ---------- Flows ----------
 @flow(name="install")
 def install_flow():
@@ -134,9 +148,21 @@ def evaluate_flow():
     return evaluate_task(model, x_test, y_test)
 
 
+@flow(name="predict")
+def predict_flow():
+    """Prédiction avec le modèle sauvegardé."""
+    return predict_task()
+
+
+@flow(name="clean")
+def clean_flow():
+    """Suppression des fichiers générés (modèle, scaler, caches)."""
+    clean_task()
+
+
 @flow(name="all")
 def all_flow():
-    """Pipeline complet : dépendances, code, données, entraînement, évaluation."""
+    """Pipeline complet : récupération, dépendances, code, données, modèle."""
     fetch_project()
     install_dependencies()
     code_flow()
@@ -144,7 +170,6 @@ def all_flow():
     model = train_task(x_train, y_train)
     save_task(model)
     evaluate_task(model, x_test, y_test)
-    predict_task()
 
 
 # ---------- Lancement en ligne de commande ----------
@@ -155,6 +180,8 @@ FLOWS = {
     "train": train_flow,
     "entrainement": train_flow,
     "evaluate": evaluate_flow,
+    "predict": predict_flow,
+    "clean": clean_flow,
 }
 
 if __name__ == "__main__":
