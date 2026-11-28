@@ -1,4 +1,12 @@
 venv/
 __pycache__/
-*.joblib
+*.pyc
 .pytest_cache/
+*.joblib
+*.pkl
+.env
+*.env
+ngrok.yml
+mlruns/
+*.bak
+data/
