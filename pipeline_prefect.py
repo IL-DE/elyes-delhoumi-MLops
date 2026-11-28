@@ -10,6 +10,7 @@ from prefect import flow, task
 from model_pipeline import (
     evaluate_model,
     load_model,
+    predict,
     prepare_data,
     save_model,
     train_model,
@@ -37,7 +38,7 @@ def run(cmd):
 @task(name="Récupérer le projet (git)")
 def fetch_project():
     if os.path.isdir(".git"):
-        run(["git", "pull", "--ff-only"])
+        run(["git", "pull", "--ff-only", "origin", "main"])
     else:
         run(["git", "clone", REPO_URL, "project_repo"])
 
@@ -93,6 +94,14 @@ def evaluate_task(model, x_test, y_test):
     return evaluate_model(model, x_test, y_test)
 
 
+@task(name="Prédiction")
+def predict_task():
+    sample = [[850, 0, 43, 2, 125510.82, 1, 1, 1, 79084.10]]
+    prediction = predict(sample)
+    print("Prediction (1 = quitte la banque, 0 = reste):", prediction)
+    return prediction
+
+
 # ---------- Flows ----------
 @flow(name="install")
 def install_flow():
@@ -135,6 +144,7 @@ def all_flow():
     model = train_task(x_train, y_train)
     save_task(model)
     evaluate_task(model, x_test, y_test)
+    predict_task()
 
 
 # ---------- Lancement en ligne de commande ----------
