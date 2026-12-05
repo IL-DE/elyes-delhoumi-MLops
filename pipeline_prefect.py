@@ -18,9 +18,13 @@ from model_pipeline import (
 )
 
 # Seuls les fichiers du projet sont analysés (on évite venv/)
-FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py"]
+FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py", "app.py"]
 
 REPO_URL = "https://github.com/IL-DE/elyes-delhoumi-MLops.git"
+
+# Écoute sur toutes les interfaces : accès depuis Windows (développement local)
+API_HOST = "0.0.0.0"  # nosec B104
+API_PORT = "8000"
 
 # Fichiers produits par le pipeline, supprimés par le flow clean
 GENERATED_FILES = ["model.joblib", "scaler.joblib"]
@@ -116,6 +120,23 @@ def clean_task():
         shutil.rmtree(folder, ignore_errors=True)
 
 
+@task(name="Lancer l'API (uvicorn)")
+def start_api():
+    run(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app:app",
+            "--reload",
+            "--host",
+            API_HOST,
+            "--port",
+            API_PORT,
+        ]
+    )
+
+
 # ---------- Flows ----------
 @flow(name="install")
 def install_flow():
@@ -172,6 +193,12 @@ def all_flow():
     evaluate_task(model, x_test, y_test)
 
 
+@flow(name="api")
+def api_flow():
+    """Démarre l'API FastAPI (reste actif jusqu'à Ctrl+C)."""
+    start_api()
+
+
 # ---------- Lancement en ligne de commande ----------
 FLOWS = {
     "all": all_flow,
@@ -182,6 +209,7 @@ FLOWS = {
     "evaluate": evaluate_flow,
     "predict": predict_flow,
     "clean": clean_flow,
+    "api": api_flow,
 }
 
 if __name__ == "__main__":

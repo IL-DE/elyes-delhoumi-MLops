@@ -72,14 +72,24 @@ def load_model(model_path="model.joblib"):
     return model
 
 
-def predict(features, model_path="model.joblib", scaler_path="scaler.joblib"):
+def predict(
+    features,
+    model_path="model.joblib",
+    scaler_path="scaler.joblib",
+    model=None,
+    scaler=None,
+):
     """Prédit le churn pour de nouvelles données brutes.
 
     `features` : tableau 2D avec les colonnes dans l'ordre
     [CreditScore, Gender, Age, Tenure, Balance, NumOfProducts,
      HasCrCard, IsActiveMember, EstimatedSalary].
     Les données sont normalisées avec le scaler sauvegardé avant la prédiction.
+    `model` et `scaler` : objets déjà chargés (évite de relire les fichiers
+    à chaque appel, utile pour l'API). Sinon, ils sont lus depuis le disque.
     """
-    model = joblib.load(model_path)
-    scaler = joblib.load(scaler_path)
+    if model is None:
+        model = joblib.load(model_path)
+    if scaler is None:
+        scaler = joblib.load(scaler_path)
     return model.predict(scaler.transform(features))
