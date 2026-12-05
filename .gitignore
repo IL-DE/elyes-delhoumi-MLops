@@ -10,3 +10,4 @@ ngrok.yml
 mlruns/
 *.bak
 data/
+*.log

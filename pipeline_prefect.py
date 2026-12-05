@@ -18,7 +18,13 @@ from model_pipeline import (
 )
 
 # Seuls les fichiers du projet sont analysés (on évite venv/)
-FILES = ["model_pipeline.py", "main.py", "pipeline_prefect.py", "app.py"]
+FILES = [
+    "model_pipeline.py",
+    "main.py",
+    "pipeline_prefect.py",
+    "app.py",
+    "streamlit_app.py",
+]
 
 REPO_URL = "https://github.com/IL-DE/elyes-delhoumi-MLops.git"
 
